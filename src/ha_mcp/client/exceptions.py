@@ -29,6 +29,25 @@ class HomeAssistantConnectionError(HomeAssistantError):
             cause, (TimeoutError, httpx.TimeoutException, HomeAssistantCommandTimeout)
         )
 
+    @property
+    def never_sent(self) -> bool:
+        """Whether the request provably never reached Home Assistant: no
+        connection or proxy tunnel opened, a redirect was not followed, or a
+        WebSocket command never left the process. Unlike timed_out it does
+        not look through a wrapping HomeAssistantConnectionError, so a
+        wrapped error counts as possibly sent."""
+        if isinstance(self, (HomeAssistantNotReached, HomeAssistantCommandNotSent)):
+            return True
+        return isinstance(
+            self.__cause__,
+            (
+                httpx.ConnectError,
+                httpx.ConnectTimeout,
+                httpx.PoolTimeout,
+                httpx.ProxyError,
+            ),
+        )
+
 
 class HomeAssistantResponseTooLarge(HomeAssistantConnectionError):
     """A WebSocket closed because a message exceeded its size limit."""
